@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>GPT API国内调用教程：从环境准备到第一个可用请求</title>
+  <meta name="description" content="GPT API国内调用教程，按顺序讲解接口准备、密钥与环境变量设置、OpenAI SDK 调用、流式输出、常见错误码排查，以及国内网络环境下的稳定性处理与成本控制要点。">
+  <meta name="keywords" content="GPT API国内调用教程, GPT API 国内调用, GPT API 怎么调用, OpenAI API 国内使用, GPT API 教程, GPT API 接入教程, GPT API Python 调用, GPT API 密钥配置, GPT API 报错排查, GPT API 中转调用">
+  <meta name="author" content="作者名称">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://quanzil.com/articles/how-to-connect-gpt-api.html">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ai api">
+  <meta property="og:title" content="GPT API国内调用教程：从环境准备到第一个可用请求">
+  <meta property="og:description" content="GPT API国内调用教程，按顺序讲解接口准备、密钥与环境变量设置、OpenAI SDK 调用、流式输出、常见错误码排查，以及国内网络环境下的稳定性处理与成本控制要点。">
+  <meta property="og:url" content="https://quanzil.com/articles/how-to-connect-gpt-api.html">
+  <meta property="og:image" content="https://quanzil.com/images/article-cover.jpg">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GPT API国内调用教程：从环境准备到第一个可用请求">
+  <meta name="twitter:description" content="GPT API国内调用教程，按顺序讲解接口准备、密钥与环境变量设置、OpenAI SDK 调用、流式输出、常见错误码排查，以及国内网络环境下的稳定性处理与成本控制要点。">
+  <meta name="twitter:image" content="https://quanzil.com/images/article-cover.jpg">
+
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #fff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --code-bg: #111827;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.8;
+    }
+    a { color: var(--accent); }
+    .site-header {
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.97);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(10px);
+    }
+    .header-inner, .page, .site-footer {
+      width: min(100% - 32px, 1100px);
+      margin: 0 auto;
+    }
+    .header-inner {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: max-content;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -.04em;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, .2);
+    }
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .brand {
+      color: var(--text);
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand-tagline {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .main-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+      margin-right: 22px;
+    }
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 7px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      white-space: nowrap;
+      transition: color .2s ease, background .2s ease;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+    .page { padding: 56px 0 72px; }
+    .article {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: clamp(24px, 5vw, 64px);
+      box-shadow: 0 8px 30px rgba(15, 23, 42, .04);
+    }
+    .article-header { margin-bottom: 40px; }
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    h1 {
+      margin: 0 0 16px;
+      color: #111827;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.25;
+      letter-spacing: -.02em;
+    }
+    .summary {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 17px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .header-target {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, .18);
+      transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+    }
+    .header-target:hover {
+      background: #1d4ed8;
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px rgba(37, 99, 235, .25);
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .markdown-body { font-size: 17px; }
+    .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+      margin: 2em 0 .7em;
+      color: #111827;
+      line-height: 1.35;
+    }
+    .markdown-body h2 {
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: 28px;
+    }
+    .markdown-body h3 { font-size: 22px; }
+    .markdown-body p, .markdown-body ul, .markdown-body ol, .markdown-body blockquote { margin: 1em 0; }
+    .markdown-body img { max-width: 100%; height: auto; border-radius: 8px; }
+    .markdown-body blockquote {
+      margin-left: 0;
+      padding: 12px 18px;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-light);
+      color: #374151;
+    }
+    .markdown-body code {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #f3f4f6;
+      font-size: .9em;
+    }
+    .markdown-body pre {
+      overflow-x: auto;
+      padding: 18px;
+      border-radius: 8px;
+      background: var(--code-bg);
+      color: #e5e7eb;
+      line-height: 1.6;
+    }
+    .markdown-body pre code { padding: 0; background: transparent; color: inherit; }
+    .markdown-body table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; }
+    .markdown-body th, .markdown-body td { padding: 9px 12px; border: 1px solid var(--line); text-align: left; }
+    .markdown-body th { background: #f9fafb; }
+    .site-footer { padding: 24px 0 48px; color: var(--muted); font-size: 13px; text-align: center; }
+    @media (max-width: 640px) {
+      .header-inner { min-height: 56px; }
+      .brand-tagline, .main-nav { display: none; }
+      .page { padding: 24px 0 40px; }
+      .article { padding: 22px 18px; }
+      .markdown-body { font-size: 16px; }
+      .header-actions { gap: 10px; }
+      .header-target { padding: 8px 11px; font-size: 13px; }
+      .brand-mark { width: 31px; height: 31px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a id="site-brand" class="brand-wrap" href="https://quanzil.com/" aria-label="返回网站首页">
+        <span id="brand-mark" class="brand-mark">AI</span>
+        <span class="brand-copy">
+          <span id="brand-name" class="brand">API</span>
+          <span id="brand-tagline" class="brand-tagline">让技术更简单</span>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="主导航">
+        <a id="nav-home" class="nav-link active" href="https://quanzil.com/">首页</a>
+        <a id="nav-articles" class="nav-link" href="https://quanzil.com/pricing">模型价格</a>
+        <a id="nav-docs" class="nav-link" href="https://docs.quanzil.com/">API 文档</a>
+        <a id="nav-pricing" class="nav-link" href="https://quanzil.com/news/focus">文章资讯</a>
+      </nav>
+      <div class="header-actions">
+        <a id="header-target" class="header-target" href="https://quanzil.com/" target="_blank" rel="noopener noreferrer">进入 API 中转站 →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <article class="article" itemscope itemtype="https://schema.org/Article">
+      <header class="article-header">
+        <p class="eyebrow">原创文章</p>
+        <h1 id="article-title" itemprop="headline">GPT API国内调用教程：从环境准备到第一个可用请求</h1>
+        <p id="article-summary" class="summary" itemprop="description">GPT API国内调用教程，按顺序讲解接口准备、密钥与环境变量设置、OpenAI SDK 调用、流式输出、常见错误码排查，以及国内网络环境下的稳定性处理与成本控制要点。</p>
+        <div class="meta">
+          <span>作者：<span id="article-author" itemprop="author">ai agent</span></span>
+          <span>发布时间：<time id="publish-date" itemprop="datePublished" datetime="2026-09-18">2026年09月18日</time></span>
+          <span>更新时间：<time id="update-date" itemprop="dateModified"></time></span>
+        </div>
+      </header>
+
+      <!-- 👇 Python 会直接将转好的 HTML 注入到这个 div 中 -->
+      <div id="markdown-content" class="markdown-body" itemprop="articleBody">
+<p>拿到密钥之后，很多人的第一反应是复制一段网上的示例代码，运行，然后得到一个 401 或者超时。</p>
+<p>问题通常不在代码本身，而在<strong>密钥怎么放、地址怎么填、报错怎么读</strong>这三件事上。</p>
+<p>这篇 <strong>GPT API国内调用教程</strong>按实际操作顺序展开：先准备什么，代码怎么写，报错怎么排查，最后是让调用长期稳定的几个习惯。</p>
+<p>如果你还没有可用的接口来源，可以先查看下面的平台文档，确认基础地址与可用模型：</p>
+<blockquote>
+<p>AI API 中转站：<a href="https://quanzil.com">https://quanzil.com</a></p>
+<p>AI API 中转站：<a href="https://quanzil.net">https://quanzil.net</a></p>
+</blockquote>
+<p>文中的密钥和地址均为占位写法，实际值以你所使用平台或官方控制台为准。</p>
+<h2>一、开始之前需要准备什么</h2>
+<p>先把三样东西凑齐，缺一样都会卡住。</p>
+<table>
+<thead>
+<tr>
+<th>准备项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API Key</td>
+<td>调用凭证，从控制台或平台后台获取</td>
+</tr>
+<tr>
+<td>基础地址</td>
+<td>接口的 base_url，可能是官方地址，也可能是中转地址</td>
+</tr>
+<tr>
+<td>运行环境</td>
+<td>Python 3.8 及以上，能联网的终端</td>
+</tr>
+</tbody>
+</table>
+<p>关于基础地址要特别说明：<strong>它决定请求发到哪里</strong>。</p>
+<ul>
+<li>使用官方接口：通常不需要手动设置，SDK 默认就是官方地址。</li>
+<li>使用中转接口：必须显式传入 <code>base_url</code>，否则请求仍会发到官方地址，然后因为密钥不匹配而失败。</li>
+</ul>
+<p>这是国内调用时最常见的第一个错误。</p>
+<h2>二、安装 SDK</h2>
+<p>推荐使用官方 Python SDK，它对各种兼容接口的支持最好。</p>
+<pre><code class="language-bash">pip install openai
+</code></pre>
+<p>如果环境里已安装，建议升级到较新的版本，旧版本可能缺少对新参数的支持。</p>
+<pre><code class="language-bash">pip install --upgrade openai
+</code></pre>
+<p>确认版本：</p>
+<pre><code class="language-bash">python -c &quot;import openai; print(openai.__version__)&quot;
+</code></pre>
+<h2>三、把密钥放进环境变量</h2>
+<p>不要写死在代码里。密钥一旦进入代码，就可能随提交、截图或日志泄露。</p>
+<h3>macOS / Linux</h3>
+<pre><code class="language-bash">export OPENAI_API_KEY=&quot;你的密钥&quot;
+export OPENAI_BASE_URL=&quot;你的基础地址&quot;
+</code></pre>
+<p>想让配置长期生效，把这两行加到 shell 配置文件（如 <code>~/.zshrc</code> 或 <code>~/.bashrc</code>），然后重新加载。</p>
+<h3>Windows PowerShell</h3>
+<pre><code class="language-powershell">$env:OPENAI_API_KEY = &quot;你的密钥&quot;
+$env:OPENAI_BASE_URL = &quot;你的基础地址&quot;
+</code></pre>
+<p>如需长期生效，在"系统环境变量"中添加，配置后需要重新打开终端。</p>
+<h3>验证是否生效</h3>
+<pre><code class="language-bash"># macOS / Linux
+echo $OPENAI_API_KEY
+</code></pre>
+<pre><code class="language-powershell"># Windows
+echo $env:OPENAI_API_KEY
+</code></pre>
+<p>输出为空就说明当前窗口没有读到，先解决这一步再往下走。</p>
+<h2>四、发出第一个请求</h2>
+<p>下面这段代码可以直接运行，只需把模型标识换成你实际可用的。</p>
+<pre><code class="language-python">import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ[&quot;OPENAI_API_KEY&quot;],
+    base_url=os.environ.get(&quot;OPENAI_BASE_URL&quot;),
+)
+
+response = client.chat.completions.create(
+    model=&quot;你的模型标识&quot;,
+    messages=[
+        {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;你是一个简洁的助手。&quot;},
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;用一句话说明什么是 API。&quot;}
+    ],
+)
+
+print(response.choices[0].message.content)
+</code></pre>
+<p>运行后能打印出一句话，就说明链路通了。</p>
+<h3>如果使用的是兼容接口</h3>
+<p>部分服务商更倾向使用响应式接口，但在国内最常见、兼容性最好的仍是 <code>client.chat.completions.create</code> 这种形式。如果你的平台文档给出了不同的调用示例，以平台文档为准。</p>
+<h3>关于模型标识</h3>
+<p>模型标识必须准确。平台页面上写的"GPT 系列""最新版"这类展示名称不能直接填进代码。</p>
+<p>通常需要查看文档中的模型列表，复制完整的 ID，例如 <code>gpt-4o</code>、<code>gpt-4o-mini</code> 这类形式。</p>
+<h2>五、处理返回值的正确方式</h2>
+<p>新手容易直接取 <code>message.content</code>，但在真实项目里建议处理几种情况。</p>
+<pre><code class="language-python">if response.choices:
+    content = response.choices[0].message.content
+    if content:
+        print(content)
+    else:
+        print(&quot;模型未返回文本内容&quot;)
+else:
+    print(&quot;没有候选结果&quot;)
+</code></pre>
+<p>同时建议打印用量信息，便于估算成本：</p>
+<pre><code class="language-python">usage = response.usage
+print(usage.prompt_tokens, usage.completion_tokens, usage.total_tokens)
+</code></pre>
+<p>这三项分别是输入、输出和总用量。国内调用时如果发现费用增长快，问题多半出在输入侧。</p>
+<h2>六、流式输出：改善长回答体验</h2>
+<p>当回答较长时，一次性等待可能造成明显延迟。开启流式可以边生成边显示。</p>
+<pre><code class="language-python">stream = client.chat.completions.create(
+    model=&quot;你的模型标识&quot;,
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;介绍一下 REST 和 GraphQL 的区别&quot;}],
+    stream=True,
+)
+
+for chunk in stream:
+    if chunk.choices and chunk.choices[0].delta.content:
+        print(chunk.choices[0].delta.content, end=&quot;&quot;)
+</code></pre>
+<p>注意这里要判断 <code>delta.content</code> 是否存在。思考型或分段返回的响应里，某些 chunk 的内容字段可能是空的或结构不同，直接取值会报错。</p>
+<h2>七、报错怎么排查</h2>
+<p>这是国内调用教程里最实用的一节。看到报错先看<strong>状态码</strong>，而不是猜。</p>
+<h3>401：鉴权失败</h3>
+<p>依次检查：</p>
+<ol>
+<li>环境变量是否真的读到了，<code>echo</code> 一次。</li>
+<li>密钥是否完整，有没有多出空格或换行。</li>
+<li>密钥和 <code>base_url</code> 是否属于同一来源。用 A 平台的密钥去调 B 平台地址是典型错误。</li>
+<li>密钥是否过期或额度耗尽。</li>
+</ol>
+<h3>404：地址或路径不对</h3>
+<p>重点检查 <code>base_url</code>。</p>
+<p>常见错误是把完整路径写进去，例如填成 <code>https://xxx.com/v1/chat/completions</code>。SDK 会在这个基础上再拼路径，结果就是 404。</p>
+<p>正确做法是只填到域名或到 <code>/v1</code> 为止，以平台文档说明为准。</p>
+<h3>429：频率限制或额度问题</h3>
+<p>可能触发限流，也可能是账户余额不足。</p>
+<p>处理方式：降低并发、增加重试间隔；同时确认账单状态。</p>
+<h3>400：参数错误</h3>
+<p>常见原因：</p>
+<ul>
+<li>模型标识写错。</li>
+<li>传了该模型不支持的参数。</li>
+<li>消息格式不符合要求。</li>
+</ul>
+<p>建议先做最小化测试：只保留 <code>model</code> 和一条 <code>messages</code>，看是否能通，再逐步加参数。</p>
+<h3>超时或连接失败</h3>
+<p>这一类多半与网络有关。可以这样排查：</p>
+<ol>
+<li>用 <code>curl</code> 直接访问一次接口地址，确认网络能够到达。</li>
+<li>测试单次短请求是否失败，排除上下文过长的影响。</li>
+<li>如果是代理环境，确认代理设置是否被 Python 继承。</li>
+</ol>
+<pre><code class="language-bash">curl -X POST &quot;你的完整接口地址&quot; \
+  -H &quot;Authorization: Bearer 你的密钥&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;model&quot;:&quot;你的模型标识&quot;,&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;hello&quot;}]}'
+</code></pre>
+<p>用 <code>curl</code> 测通而 Python 不通，问题就在本地依赖或环境变量；两边都不通，问题在地址或网络。</p>
+<h2>八、国内调用时的稳定性建议</h2>
+<h3>设置超时与重试</h3>
+<p>默认超时可能很长，遇到无响应会卡住整个程序。</p>
+<pre><code class="language-python">from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ[&quot;OPENAI_API_KEY&quot;],
+    base_url=os.environ.get(&quot;OPENAI_BASE_URL&quot;),
+    timeout=60.0,
+    max_retries=2,
+)
+</code></pre>
+<p>合理设置重试次数。重试过多在网络波动时会放大费用。</p>
+<h3>控制上下文长度</h3>
+<p>不要把整份文档直接塞进请求。上下文越长，输入成本越高，响应也越慢。</p>
+<p>可行的做法：</p>
+<ul>
+<li>只发送相关片段。</li>
+<li>对历史对话做摘要，只保留必要轮次。</li>
+<li>给系统提示加上"回答尽量简洁"的约束。</li>
+</ul>
+<h3>加一层简单的重试逻辑</h3>
+<p>对可重试的错误做有限次重试，对参数错误则直接抛出，避免无效消耗。</p>
+<pre><code class="language-python">for attempt in range(3):
+    try:
+        response = client.chat.completions.create(
+            model=&quot;你的模型标识&quot;,
+            messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;hello&quot;}],
+        )
+        break
+    except Exception as e:
+        if attempt == 2:
+            raise
+        time.sleep(2 ** attempt)
+</code></pre>
+<h3>关注用量而不是单价</h3>
+<p>国内调用时容易只比较单价，但账单由输入和输出共同决定。定期查看 <code>usage</code> 字段和后台用量记录，比研究单价更有价值。</p>
+<h2>九、能不能不写代码验证</h2>
+<p>可以，用 <code>curl</code> 就够。它排除了 SDK 版本、环境变量等干扰，只看接口本身。</p>
+<pre><code class="language-bash">curl -X POST &quot;你的完整接口地址&quot; \
+  -H &quot;Authorization: Bearer 你的密钥&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;model&quot;: &quot;你的模型标识&quot;,
+    &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;只回复 OK&quot;}]
+  }'
+</code></pre>
+<p>如果返回 <code>OK</code>，说明接口可用，接下来只需让代码正确读到密钥和地址。</p>
+<p>这个顺序很重要：<strong>先用最小依赖验证接口，再排查代码</strong>。</p>
+<h2>十、几个常见误解</h2>
+<p><strong>以为密钥叫 OPENAI_API_KEY 就一定走官方。</strong> 密钥名称只是变量名，请求发到哪里由 <code>base_url</code> 决定。</p>
+<p><strong>以为能聊天就够了。</strong> 如果需要结构化输出、工具调用或批量处理，要额外测试这些功能是否被支持。普通对话正常，不代表复杂功能也能用。</p>
+<p><strong>以为换了接口要改很多代码。</strong> 只要接口兼容，通常只需要改 <code>base_url</code> 和密钥两处，其余代码可以保持不动。这也是选择兼容接口的主要原因。</p>
+<p><strong>以为密钥能共享。</strong> 多人共用一个密钥会带来用量无法区分、容易触发限流等问题，建议按环境分别申请。</p>
+<h2>常见问题</h2>
+<h3>国内调用必须先出国网络吗？</h3>
+<p>取决于你使用的接口地址。使用中转地址通常可以直接访问；使用官方地址则需要自行处理网络可达性。具体以你实际使用的接口为准。</p>
+<h3>调用返回空内容怎么办？</h3>
+<p>检查响应结构。部分模型的输出字段位置不同，或者被截断。建议打印完整响应体，确认字段名。</p>
+<h3>Python 读取环境变量为空？</h3>
+<p>在 IDE 中运行时，IDE 可能没有继承终端的变量。可以先在终端导出后，从终端启动程序；或在 IDE 的运行配置里单独设置。</p>
+<h3>需要装代理工具吗？</h3>
+<p>如果是中转接口，一般情况下不需要；如果是官方接口，视网络情况而定。可以先 <code>curl</code> 测一次，再决定。</p>
+<h3>密钥多久轮换一次？</h3>
+<p>没有统一标准。建议在开发、测试、生产环境使用不同密钥，一旦怀疑泄露立即作废重建。</p>
+<h3>并发高的时候怎么办？</h3>
+<p>先确认平台或官方的速率限制，在客户端做队列控制和退避重试，不要无限并发。</p>
+<h2>小结</h2>
+<p>把 GPT API 在国内跑通，实际步骤并不复杂：</p>
+<ol>
+<li>准备密钥和基础地址，确认二者属于同一来源。</li>
+<li>安装官方 SDK，把配置放进环境变量。</li>
+<li>用最小参数发一次请求，看到返回即说明链路正常。</li>
+<li>报错时先看状态码：401 查鉴权，404 查地址，429 查限流，400 查参数。</li>
+<li>加上超时、重试和上下文控制，才适合长期运行。</li>
+</ol>
+<p>如果你希望先以较低的接入成本完成一次验证，可以从查看平台文档和一个最小请求开始：</p>
+<blockquote>
+<p>AI API 中转站：<a href="https://quanzil.com">https://quanzil.com</a></p>
+<p>AI API 中转站：<a href="https://quanzil.net">https://quanzil.net</a></p>
+</blockquote>
+</div>
+
+      <!-- 👇 Python 会识别并删除这个占位符，保持输出页面干净 -->
+      
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div>© <span id="current-year"></span> 保留所有权利</div>
+  </footer>
+
+  <script>
+    // Python 会替换这里的内容
+    const articleConfig = {
+  "title": "GPT API国内调用教程：从环境准备到第一个可用请求",
+  "summary": "GPT API国内调用教程，按顺序讲解接口准备、密钥与环境变量设置、OpenAI SDK 调用、流式输出、常见错误码排查，以及国内网络环境下的稳定性处理与成本控制要点。",
+  "author": "ai agent",
+  "published": "2026-12-28 00:00:00",
+  "canonical": "https://quanzil.com/articles/how-to-connect-gpt-api.html",
+  "targetUrl": "https://quanzil.com/",
+  "targetLabel": "进入 API 中转站 →",
+  "siteName": "API ",
+  "siteTagline": "让技术更简单",
+  "brandMark": "AI",
+  "homeUrl": "https://quanzil.com/",
+  "articlesUrl": "https://quanzil.com/pricing",
+  "docsUrl": "https://docs.quanzil.com/",
+  "pricingUrl": "https://quanzil.com/news/focus"
+};
+
+    const formatDate = value => new Intl.DateTimeFormat('zh-CN', {
+      year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date(value));
+
+    // 填充顶部和导航信息
+    document.title = `${articleConfig.title}｜网站名称`;
+    document.getElementById('site-brand').href = articleConfig.homeUrl;
+    document.getElementById('brand-name').textContent = articleConfig.siteName;
+    document.getElementById('brand-tagline').textContent = articleConfig.siteTagline;
+    document.getElementById('brand-mark').textContent = articleConfig.brandMark;
+    document.getElementById('nav-home').href = articleConfig.homeUrl;
+    document.getElementById('nav-articles').href = articleConfig.articlesUrl;
+    document.getElementById('nav-docs').href = articleConfig.docsUrl;
+    document.getElementById('nav-pricing').href = articleConfig.pricingUrl;
+
+    // 填充文章 Meta 数据
+    document.getElementById('article-title').textContent = articleConfig.title;
+    document.getElementById('article-summary').textContent = articleConfig.summary;
+    document.getElementById('article-author').textContent = articleConfig.author;
+    const headerTarget = document.getElementById('header-target');
+    headerTarget.href = articleConfig.targetUrl;
+    headerTarget.textContent = articleConfig.targetLabel;
+
+    document.getElementById('publish-date').textContent = formatDate(articleConfig.published);
+    document.getElementById('publish-date').dateTime = articleConfig.published;
+
+    const updated = new Date();
+    const updateDate = updated.toISOString().slice(0, 10);
+    document.getElementById('update-date').textContent = formatDate(updateDate);
+    document.getElementById('update-date').dateTime = updateDate;
+    document.getElementById('current-year').textContent = updated.getFullYear();
+
+    // 构建结构化数据 (对百度/Google SEO 极其重要)
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: articleConfig.title,
+      description: articleConfig.summary,
+      author: { '@type': 'Person', name: articleConfig.author },
+      datePublished: articleConfig.published,
+      dateModified: updateDate,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': articleConfig.canonical }
+    };
+    const schemaScript = document.createElement('script');
+    schemaScript.type = 'application/ld+json';
+    schemaScript.textContent = JSON.stringify(schema);
+    document.head.appendChild(schemaScript);
+  </script>
+</body>
+</html>
